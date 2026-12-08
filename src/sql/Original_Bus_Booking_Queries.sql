@@ -5,7 +5,7 @@
 -- 1. Run on a test database first; CREATE TABLE statements are not all idempotent.
 -- 2. Sample users are inserted before booking-related records to satisfy foreign keys.
 -- 3. CHECK constraints and recursive CTEs require a compatible MySQL version.
--- 4. Demo credentials below are placeholders; never use these passwords in production.
+-- 4. Demo credentials below are placeholders; never use these passwords in production.
 -- =========================================================
 
 -- DATABASE CREATION
