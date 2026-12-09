@@ -96,6 +96,30 @@ public class BusScheduleService {
         return busScheduleDAO.getAllSchedules();
     }
     
+    
+
+public boolean addGeneratedSchedule(BusSchedule schedule)
+        throws SQLException {
+
+    if (schedule == null
+            || schedule.getBusId() <= 0
+            || schedule.getRouteId() <= 0
+            || schedule.getTravelDate() == null
+            || schedule.getDepartureTime() == null
+            || schedule.getArrivalTime() == null
+            || schedule.getDepartureTime().equals(
+                    schedule.getArrivalTime())
+            || schedule.getFare() == null
+            || schedule.getFare().signum() < 0) {
+
+        return false;
+    }
+
+    schedule.setStatus("SCHEDULED");
+
+    return busScheduleDAO.addGeneratedSchedule(schedule);
+}
+
  // ==========================================
  // STEP 26 - ADMIN SCHEDULE VALIDATION
  // ==========================================

@@ -1,3 +1,4 @@
+
 package com.tnbus.service;
 
 import com.tnbus.model.BusSchedule;
@@ -21,26 +22,19 @@ public class ScheduleGeneratorService {
 
     public ScheduleGeneratorService() {
 
-        this.scheduleRuleService =
-                new ScheduleRuleService();
-
-        this.scheduleExceptionService =
-                new ScheduleExceptionService();
-
-        this.busScheduleService =
-                new BusScheduleService();
+        this.scheduleRuleService = new ScheduleRuleService();
+        this.scheduleExceptionService = new ScheduleExceptionService();
+        this.busScheduleService = new BusScheduleService();
     }
 
     /**
      * Generates actual bus schedules between the given dates.
-     *
-     * Existing bus_schedule records are not deleted.
+     * Existing schedules are not deleted.
      * Duplicate schedules are skipped.
      */
     public int generateSchedules(
             LocalDate startDate,
-            LocalDate endDate)
-            throws SQLException {
+            LocalDate endDate) throws SQLException {
 
         if (startDate == null || endDate == null) {
             throw new IllegalArgumentException(
@@ -71,135 +65,105 @@ public class ScheduleGeneratorService {
                     scheduleExceptionService
                             .getExceptionsByDate(currentDate);
 
+            // Generate schedules from normal rules.
             for (ScheduleRule rule : rules) {
 
-                if (!isRuleActiveForDate(
-                        rule,
-                        currentDate)) {
-
+                if (!isRuleActiveForDate(rule, currentDate)) {
                     continue;
                 }
 
-                if (!matchesRuleForDate(
-                        rule,
-                        currentDate)) {
-
+                if (!matchesRuleForDate(rule, currentDate)) {
                     continue;
                 }
 
-                if (isCancelled(
-                        rule,
+                if (isCancelled(rule, currentDate, exceptions)) {
+                    continue;
+                }
+
+                String key = buildScheduleKey(
+                        rule.getBusId(),
                         currentDate,
-                        exceptions)) {
-
-                    continue;
-                }
-
-                String key =
-                        buildScheduleKey(
-                                rule.getBusId(),
-                                rule.getRouteId(),
-                                currentDate,
-                                rule.getDepartureTime());
+                        rule.getDepartureTime());
 
                 if (existingKeys.contains(key)) {
                     continue;
                 }
 
                 BusSchedule schedule =
-                        createScheduleFromRule(
-                                rule,
-                                currentDate);
+                        createScheduleFromRule(rule, currentDate);
 
                 if (busScheduleService
-                        .addSchedule(schedule)) {
+                        .addGeneratedSchedule(schedule)) {
 
                     existingKeys.add(key);
                     generatedCount++;
                 }
             }
 
-            /*
-             * Process ADD exceptions.
-             */
-            for (ScheduleException exception :
-                    exceptions) {
+            // Process ADD exceptions.
+            for (ScheduleException exception : exceptions) {
 
                 if (!"ADD".equalsIgnoreCase(
                         exception.getExceptionType())) {
-
                     continue;
                 }
 
                 ScheduleRule rule =
-                        scheduleRuleService
-                                .getScheduleRuleById(
-                                        exception
-                                                .getScheduleRuleId());
+                        scheduleRuleService.getScheduleRuleById(
+                                exception.getScheduleRuleId());
 
                 if (rule == null) {
                     continue;
                 }
 
-                if (!"ACTIVE".equalsIgnoreCase(
-                        rule.getStatus())) {
-
+                if (!"ACTIVE".equalsIgnoreCase(rule.getStatus())) {
                     continue;
                 }
 
-                if (!isRuleDateInValidRange(
-                        rule,
-                        currentDate)) {
-
+                if (!isRuleDateInValidRange(rule, currentDate)) {
                     continue;
                 }
 
                 if (exception.getDepartureTime() == null
                         || exception.getArrivalTime() == null
-                        || exception.getFare() == null) {
-
+                        || exception.getFare() == null
+                        || exception.getFare().signum() < 0
+                        || exception.getDepartureTime().equals(
+                                exception.getArrivalTime())) {
                     continue;
                 }
 
-                String key =
-                        buildScheduleKey(
-                                rule.getBusId(),
-                                rule.getRouteId(),
-                                currentDate,
-                                exception
-                                        .getDepartureTime());
+                String key = buildScheduleKey(
+                        rule.getBusId(),
+                        currentDate,
+                        exception.getDepartureTime());
 
                 if (existingKeys.contains(key)) {
                     continue;
                 }
 
-                BusSchedule schedule =
-                        createSchedule(
-                                rule.getBusId(),
-                                rule.getRouteId(),
-                                currentDate,
-                                exception.getDepartureTime(),
-                                exception.getArrivalTime(),
-                                exception.getFare());
+                BusSchedule schedule = createSchedule(
+                        rule.getBusId(),
+                        rule.getRouteId(),
+                        currentDate,
+                        exception.getDepartureTime(),
+                        exception.getArrivalTime(),
+                        exception.getFare());
 
                 if (busScheduleService
-                        .addSchedule(schedule)) {
+                        .addGeneratedSchedule(schedule)) {
 
                     existingKeys.add(key);
                     generatedCount++;
                 }
             }
 
-            currentDate =
-                    currentDate.plusDays(1);
+            currentDate = currentDate.plusDays(1);
         }
 
         return generatedCount;
     }
 
-    /**
-     * Checks whether the rule is valid on the given date.
-     */
     private boolean isRuleActiveForDate(
             ScheduleRule rule,
             LocalDate date) {
@@ -208,89 +172,63 @@ public class ScheduleGeneratorService {
             return false;
         }
 
-        if (!"ACTIVE".equalsIgnoreCase(
-                rule.getStatus())) {
-
+        if (!"ACTIVE".equalsIgnoreCase(rule.getStatus())) {
             return false;
         }
 
-        return isRuleDateInValidRange(
-                rule,
-                date);
+        return isRuleDateInValidRange(rule, date);
     }
 
-    /**
-     * Checks valid_from and valid_until.
-     */
     private boolean isRuleDateInValidRange(
             ScheduleRule rule,
             LocalDate date) {
 
-        if (rule.getValidFrom() == null) {
+        if (rule == null || date == null
+                || rule.getValidFrom() == null) {
             return false;
         }
 
-        if (date.isBefore(
-                rule.getValidFrom())) {
-
+        if (date.isBefore(rule.getValidFrom())) {
             return false;
         }
 
         if (rule.getValidUntil() != null
-                && date.isAfter(
-                        rule.getValidUntil())) {
-
+                && date.isAfter(rule.getValidUntil())) {
             return false;
         }
 
         return true;
     }
 
-    /**
-     * Checks whether a rule should generate a
-     * schedule on a particular date.
-     */
     private boolean matchesRuleForDate(
             ScheduleRule rule,
             LocalDate date) {
 
-        String recurrenceType =
-                rule.getRecurrenceType();
+        String recurrenceType = rule.getRecurrenceType();
 
         if (recurrenceType == null) {
             return false;
         }
 
-        recurrenceType =
-                recurrenceType.trim()
-                        .toUpperCase();
+        recurrenceType = recurrenceType.trim().toUpperCase();
 
         if ("DAILY".equals(recurrenceType)) {
-
             return true;
         }
 
         if ("WEEKLY".equals(recurrenceType)) {
-
             return matchesWeeklyRule(
                     rule.getDaysOfWeek(),
                     date.getDayOfWeek());
         }
 
-        if ("SPECIFIC_DATE".equals(
-                recurrenceType)) {
-
-            return date.equals(
-                    rule.getSpecificDate());
+        if ("SPECIFIC_DATE".equals(recurrenceType)) {
+            return date.equals(rule.getSpecificDate());
         }
 
         return false;
     }
 
-    /**
-     * Checks WEEKLY days such as:
-     * MON,WED,FRI
-     */
     private boolean matchesWeeklyRule(
             String daysOfWeek,
             DayOfWeek dayOfWeek) {
@@ -298,20 +236,14 @@ public class ScheduleGeneratorService {
         if (daysOfWeek == null
                 || daysOfWeek.isBlank()
                 || dayOfWeek == null) {
-
             return false;
         }
 
-        String[] days =
-                daysOfWeek
-                        .toUpperCase()
-                        .split(",");
+        String[] days = daysOfWeek.toUpperCase().split(",");
 
-        String currentDay =
-                convertDayOfWeek(dayOfWeek);
+        String currentDay = convertDayOfWeek(dayOfWeek);
 
         for (String day : days) {
-
             if (day.trim().equals(currentDay)) {
                 return true;
             }
@@ -320,74 +252,50 @@ public class ScheduleGeneratorService {
         return false;
     }
 
-    /**
-     * Converts Java DayOfWeek to:
-     * MON, TUE, WED, THU, FRI, SAT, SUN
-     */
-    private String convertDayOfWeek(
-            DayOfWeek dayOfWeek) {
+    private String convertDayOfWeek(DayOfWeek dayOfWeek) {
 
         switch (dayOfWeek) {
-
             case MONDAY:
                 return "MON";
-
             case TUESDAY:
                 return "TUE";
-
             case WEDNESDAY:
                 return "WED";
-
             case THURSDAY:
                 return "THU";
-
             case FRIDAY:
                 return "FRI";
-
             case SATURDAY:
                 return "SAT";
-
             case SUNDAY:
                 return "SUN";
-
             default:
                 return "";
         }
     }
 
-    /**
-     * Checks whether a CANCEL exception exists
-     * for the particular rule and date.
-     */
     private boolean isCancelled(
             ScheduleRule rule,
             LocalDate date,
             List<ScheduleException> exceptions) {
 
-        if (exceptions == null
-                || exceptions.isEmpty()) {
-
+        if (exceptions == null || exceptions.isEmpty()) {
             return false;
         }
 
-        for (ScheduleException exception :
-                exceptions) {
+        for (ScheduleException exception : exceptions) {
 
             if (!"CANCEL".equalsIgnoreCase(
                     exception.getExceptionType())) {
-
                 continue;
             }
 
             if (exception.getScheduleRuleId()
                     != rule.getScheduleRuleId()) {
-
                 continue;
             }
 
-            if (!date.equals(
-                    exception.getExceptionDate())) {
-
+            if (!date.equals(exception.getExceptionDate())) {
                 continue;
             }
 
@@ -397,9 +305,6 @@ public class ScheduleGeneratorService {
         return false;
     }
 
-    /**
-     * Creates BusSchedule from a ScheduleRule.
-     */
     private BusSchedule createScheduleFromRule(
             ScheduleRule rule,
             LocalDate date) {
@@ -413,9 +318,6 @@ public class ScheduleGeneratorService {
                 rule.getFare());
     }
 
-    /**
-     * Creates an actual BusSchedule object.
-     */
     private BusSchedule createSchedule(
             int busId,
             int routeId,
@@ -424,8 +326,7 @@ public class ScheduleGeneratorService {
             LocalTime arrivalTime,
             BigDecimal fare) {
 
-        BusSchedule schedule =
-                new BusSchedule();
+        BusSchedule schedule = new BusSchedule();
 
         schedule.setBusId(busId);
         schedule.setRouteId(routeId);
@@ -439,50 +340,42 @@ public class ScheduleGeneratorService {
     }
 
     /**
-     * Builds a unique key for duplicate detection.
+     * Duplicate identity:
+     * Same bus + same travel date + same departure time.
      */
     private String buildScheduleKey(
             int busId,
-            int routeId,
             LocalDate travelDate,
             LocalTime departureTime) {
 
         return busId
-                + "|"
-                + routeId
                 + "|"
                 + travelDate
                 + "|"
                 + departureTime;
     }
 
-    /**
-     * Loads existing schedules into a Set so that
-     * duplicate schedules are not inserted.
-     */
     private Set<String> buildExistingScheduleKeys(
             List<BusSchedule> schedules) {
 
-        Set<String> keys =
-                new HashSet<>();
+        Set<String> keys = new HashSet<>();
 
         if (schedules == null) {
             return keys;
         }
 
-        for (BusSchedule schedule :
-                schedules) {
+        for (BusSchedule schedule : schedules) {
 
-            if (schedule == null) {
+            if (schedule == null
+                    || schedule.getTravelDate() == null
+                    || schedule.getDepartureTime() == null) {
                 continue;
             }
 
-            String key =
-                    buildScheduleKey(
-                            schedule.getBusId(),
-                            schedule.getRouteId(),
-                            schedule.getTravelDate(),
-                            schedule.getDepartureTime());
+            String key = buildScheduleKey(
+                    schedule.getBusId(),
+                    schedule.getTravelDate(),
+                    schedule.getDepartureTime());
 
             keys.add(key);
         }

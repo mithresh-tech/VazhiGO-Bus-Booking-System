@@ -76,6 +76,160 @@ public class BusScheduleDAO {
         }
     }
 
+    
+
+ // ==========================================
+ // AUTOMATIC SCHEDULE GENERATION - SAFE INSERT
+ // ==========================================
+
+ public boolean addGeneratedSchedule(BusSchedule schedule)
+         throws SQLException {
+
+     String lockBusSql = """
+             SELECT bus_id
+             FROM bus
+             WHERE bus_id = ?
+             FOR UPDATE
+             """;
+
+     String insertSql = """
+             INSERT INTO bus_schedule
+             (
+                 bus_id,
+                 route_id,
+                 travel_date,
+                 departure_time,
+                 arrival_time,
+                 fare,
+                 upper_deck_fare,
+                 lower_deck_fare,
+                 double_upper_fare,
+                 double_lower_fare,
+                 single_upper_fare,
+                 single_lower_fare,
+                 seater_fare,
+                 status
+             )
+             SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'SCHEDULED'
+             FROM DUAL
+             WHERE NOT EXISTS (
+                 SELECT 1
+                 FROM bus_schedule
+                 WHERE bus_id = ?
+                   AND travel_date = ?
+                   AND departure_time = ?
+             )
+             """;
+
+     try (Connection connection = DBConnection.getConnection()) {
+
+         connection.setAutoCommit(false);
+
+         try {
+             // Lock the bus to serialize schedule creation.
+             try (PreparedStatement statement =
+                     connection.prepareStatement(lockBusSql)) {
+
+                 statement.setInt(1, schedule.getBusId());
+
+                 try (ResultSet rs = statement.executeQuery()) {
+                     if (!rs.next()) {
+                         throw new SQLException("Bus does not exist.");
+                     }
+                 }
+             }
+
+             // Validate active bus and seat configuration.
+             String busSql = """
+                     SELECT 1
+                     FROM bus b
+                     WHERE b.bus_id = ?
+                       AND b.status = 'ACTIVE'
+                       AND b.total_seats = (
+                           SELECT COUNT(*)
+                           FROM seat s
+                           WHERE s.bus_id = b.bus_id
+                             AND s.status = 'ACTIVE'
+                       )
+                     """;
+
+             try (PreparedStatement statement =
+                     connection.prepareStatement(busSql)) {
+
+                 statement.setInt(1, schedule.getBusId());
+
+                 try (ResultSet rs = statement.executeQuery()) {
+                     if (!rs.next()) {
+                         connection.rollback();
+                         return false;
+                     }
+                 }
+             }
+
+             // Validate active route.
+             String routeSql = """
+                     SELECT 1
+                     FROM route
+                     WHERE route_id = ?
+                       AND status = 'ACTIVE'
+                     """;
+
+             try (PreparedStatement statement =
+                     connection.prepareStatement(routeSql)) {
+
+                 statement.setInt(1, schedule.getRouteId());
+
+                 try (ResultSet rs = statement.executeQuery()) {
+                     if (!rs.next()) {
+                         connection.rollback();
+                         return false;
+                     }
+                 }
+             }
+
+             // Insert only if no matching bus/date/departure exists.
+             int affected;
+
+             try (PreparedStatement statement =
+                     connection.prepareStatement(insertSql)) {
+
+                 statement.setInt(1, schedule.getBusId());
+                 statement.setInt(2, schedule.getRouteId());
+                 statement.setDate(3, Date.valueOf(schedule.getTravelDate()));
+                 statement.setTime(4, Time.valueOf(schedule.getDepartureTime()));
+                 statement.setTime(5, Time.valueOf(schedule.getArrivalTime()));
+                 statement.setBigDecimal(6, schedule.getFare());
+                 statement.setBigDecimal(7, schedule.getUpperDeckFare());
+                 statement.setBigDecimal(8, schedule.getLowerDeckFare());
+                 statement.setBigDecimal(9, schedule.getDoubleUpperFare());
+                 statement.setBigDecimal(10, schedule.getDoubleLowerFare());
+                 statement.setBigDecimal(11, schedule.getSingleUpperFare());
+                 statement.setBigDecimal(12, schedule.getSingleLowerFare());
+                 statement.setBigDecimal(13, schedule.getSeaterFare());
+
+                 statement.setInt(14, schedule.getBusId());
+                 statement.setDate(15, Date.valueOf(schedule.getTravelDate()));
+                 statement.setTime(16, Time.valueOf(schedule.getDepartureTime()));
+
+                 affected = statement.executeUpdate();
+             }
+
+             connection.commit();
+
+             return affected == 1;
+
+         } catch (SQLException | RuntimeException e) {
+
+             connection.rollback();
+             throw e;
+
+         } finally {
+             connection.setAutoCommit(true);
+         }
+     }
+ }
+ 
+
     // ==========================================
     // SEARCH SCHEDULES
     // ==========================================
