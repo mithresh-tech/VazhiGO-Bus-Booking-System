@@ -33,7 +33,7 @@ public class SeatDAO {
         seat.setLayoutType(rs.getString("layout_type"));
         seat.setSeatSide(rs.getString("seat_side"));
 
-        int rowNumber = rs.getInt("row_number");
+        int rowNumber = rs.getInt("row");
         seat.setRowNumber(
                 rs.wasNull() ? null : rowNumber
         );
