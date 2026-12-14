@@ -256,13 +256,12 @@ public class SeatSelectionServlet extends HttpServlet {
 
         } catch (Exception e) {
 
-            log("Unable to load seat selection", e);
+    e.printStackTrace();
 
-            forwardToSearch(
-                    request,
-                    response,
-                    "Unable to load seat selection. Please try again.");
-        }
+    response.setContentType("text/plain");
+    response.getWriter().println("SEAT SELECTION ERROR:");
+    e.printStackTrace(response.getWriter());
+}
     }
 
     // ==========================================
