@@ -4,7 +4,6 @@ import com.tnbus.service.ScheduleGeneratorService;
 
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
-import jakarta.servlet.annotation.WebListener;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -13,7 +12,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
-@WebListener
+
 public class ScheduleGeneratorListener
         implements ServletContextListener {
 
