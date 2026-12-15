@@ -22,7 +22,7 @@ public class ScheduleGeneratorListener
     private static final ZoneId ZONE =
             ZoneId.of("Asia/Kolkata");
 
-    private static final int GENERATION_DAYS = 90;
+    private static final int GENERATION_DAYS = 365;
 
     @Override
     public void contextInitialized(ServletContextEvent event) {
