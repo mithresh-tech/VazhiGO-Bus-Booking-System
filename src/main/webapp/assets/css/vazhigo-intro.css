@@ -61,12 +61,7 @@
 }
 
 .vg-intro-bus {
-    display: block;
-    width: min(220px, 60%);
-    height: auto;
-    max-height: 150px;
-    object-fit: contain;
-    margin: 0 auto 20px;
+    display: none !important;
 }
 
 .vg-intro-logo {
