@@ -1,3 +1,79 @@
+
+/* =========================================
+   VAZHIGO - PREMIUM INTRO LOGO
+   ========================================= */
+
+.vg-intro-logo {
+    margin: 0;
+    font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+    font-size: clamp(58px, 10vw, 104px);
+    font-weight: 900;
+    letter-spacing: -5px;
+    line-height: 1.1;
+
+    background: linear-gradient(
+        110deg,
+        #fff2c2 0%,
+        #ffd76a 22%,
+        #d99a25 45%,
+        #fff0ad 62%,
+        #c58a20 82%,
+        #fff0bd 100%
+    );
+
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+
+    filter: drop-shadow(
+        0 0 18px rgba(255, 195, 70, 0.22)
+    );
+
+    animation:
+        vg-logo 1.2s cubic-bezier(.2, .8, .2, 1) both,
+        vg-gold-shimmer 5s ease-in-out 1.2s infinite;
+}
+
+.vg-intro-logo span {
+    color: inherit;
+    text-shadow: none;
+}
+
+/* Gold shimmer animation */
+@keyframes vg-gold-shimmer {
+    0%, 100% {
+        background-position: 0% center;
+    }
+
+    50% {
+        background-position: 100% center;
+    }
+}
+
+/* Logo entrance animation */
+@keyframes vg-logo {
+    from {
+        opacity: 0;
+        transform: scale(.78);
+        letter-spacing: 2px;
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+        letter-spacing: -5px;
+    }
+}
+
+/* Intro logo responsive design */
+@media (max-width: 600px) {
+    .vg-intro-logo {
+        font-size: clamp(48px, 12vw, 72px);
+        letter-spacing: -3px;
+    }
+}
+
 /* =========================================
    VAZHIGO - SHARED AUTH ANIMATIONS
    ========================================= */
@@ -6,6 +82,7 @@
     position: relative;
     overflow: hidden;
     isolation: isolate;
+
     background: linear-gradient(
         145deg,
         #0c2947 0%,
@@ -19,6 +96,7 @@
     z-index: 2;
 }
 
+/* Authentication brand */
 .vg-brand {
     font-size: 28px;
     font-weight: 800;
@@ -36,6 +114,7 @@
     margin-top: 7px;
 }
 
+/* Authentication background scene */
 .vg-scene {
     position: absolute;
     z-index: 1;
@@ -54,7 +133,7 @@
     top: 12px;
     border-radius: 50%;
     background: #ffdf91;
-    box-shadow: 0 0 45px rgba(255,223,145,.25);
+    box-shadow: 0 0 45px rgba(255, 223, 145, .25);
 }
 
 .vg-hill {
@@ -74,6 +153,7 @@
     height: 85px;
 }
 
+/* Animated road */
 .vg-road {
     position: absolute;
     bottom: 0;
@@ -90,22 +170,27 @@
     left: 0;
     width: 200%;
     height: 3px;
+
     background: repeating-linear-gradient(
         90deg,
         #ffcb65 0 48px,
         transparent 48px 95px
     );
+
     animation: vgRoad 2s linear infinite;
 }
 
+/* Authentication page bus animation */
 .vg-bus {
     position: absolute;
     left: -220px;
     bottom: 37px;
     width: 195px;
     height: 85px;
-    animation: vgBusEnter 2.4s ease-out forwards,
-               vgBusFloat 2.5s ease-in-out 2.4s infinite;
+
+    animation:
+        vgBusEnter 2.4s ease-out forwards,
+        vgBusFloat 2.5s ease-in-out 2.4s infinite;
 }
 
 .vg-bus-body {
@@ -114,7 +199,13 @@
     height: 65px;
     bottom: 8px;
     border-radius: 15px 23px 7px 7px;
-    background: linear-gradient(135deg, #ffcb65, #ef9e35);
+
+    background: linear-gradient(
+        135deg,
+        #ffcb65,
+        #ef9e35
+    );
+
     border: 2px solid #ffe2a3;
 }
 
@@ -125,6 +216,7 @@
     width: 145px;
     height: 23px;
     border-radius: 5px 11px 3px 3px;
+
     background: repeating-linear-gradient(
         90deg,
         #163e5d 0 29px,
@@ -160,6 +252,7 @@
     left: 24px;
 }
 
+/* Bus movement animations */
 @keyframes vgBusEnter {
     from {
         left: -220px;
@@ -180,12 +273,14 @@
     }
 }
 
+/* Road movement */
 @keyframes vgRoad {
     to {
         transform: translateX(-95px);
     }
 }
 
+/* Authentication card animation */
 .auth-card {
     animation: vgCardEnter .65s ease-out both;
 }
@@ -202,21 +297,24 @@
     }
 }
 
+/* Form focus animation */
 .form-control:focus {
     border-color: #245c88;
-    box-shadow: 0 0 0 3px rgba(36,92,136,.12);
+    box-shadow: 0 0 0 3px rgba(36, 92, 136, .12);
     transition: .2s;
 }
 
+/* Submit button animation */
 .submit-btn {
     transition: transform .2s, box-shadow .2s;
 }
 
 .submit-btn:hover {
     transform: translateY(-2px);
-    box-shadow: 0 7px 17px rgba(255,111,65,.22);
+    box-shadow: 0 7px 17px rgba(255, 111, 65, .22);
 }
 
+/* Responsive authentication scene */
 @media (max-width: 700px) {
     .vg-scene {
         height: 140px;
@@ -229,7 +327,15 @@
     }
 }
 
+/* Reduced motion accessibility */
 @media (prefers-reduced-motion: reduce) {
+    .vg-intro-logo {
+        animation: none !important;
+        opacity: 1;
+        transform: none;
+        background-position: center;
+    }
+
     .vg-bus,
     .vg-road::after,
     .auth-card {
