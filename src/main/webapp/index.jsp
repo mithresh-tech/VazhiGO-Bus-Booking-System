@@ -560,6 +560,9 @@ select {
 </style>
 <link rel="stylesheet"
       href="<%= ctx %>/assets/css/vazhigo-intro.css">
+
+      <link rel="stylesheet"
+      href="<%= ctx %>/assets/css/vazhigo-animation.css">
 </head>
 
 <body>
